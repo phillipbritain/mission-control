@@ -10,6 +10,7 @@ A private dashboard, the single place to see every personal project: whether eac
   - `src/MissionControl.AppHost/` — the Aspire app host for local runs
   - `tests/MissionControl.Server.Tests/` — the server's tests
 - `web/` — the page (TypeScript, React, Vite)
+- `infra/terraform/` — the Azure resources and the sign-in; deploying is in `docs/deploy.md`
 
 ## Run
 
@@ -38,6 +39,8 @@ Add its entry to `projects.json`:
 | `name` | Its name on screen, unique |
 | `gitHubRepository` | `owner/name` |
 | `siteUrl` | Its live site |
-| `resourceGroup` | The Azure resource group holding its resources |
+| `resourceGroup` | The Azure resource group holding its resources, in Mission Control's subscription |
 | `containerApp` | Its Container App in that group |
 | `appInsights` | Its Application Insights resource in that group |
+
+Then apply the Terraform (`docs/deploy.md`), which gives Mission Control's reader identity its read-only roles on the new group, and add the repository to the GitHub token's access.

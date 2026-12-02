@@ -15,3 +15,7 @@ A private dashboard, the single place to see every personal project. Setup, the 
 - **`main` changes only through a pull request**, squash-merged once the checks (`web`, `server` and `attribution`) pass. The user merges every pull request.
 - **No AI credit**: no commit authored or committed as an AI tool, and no `Co-Authored-By` trailer naming one, in commits or the PR's title and description. The `attribution` check fails the PR otherwise.
 - **Working an issue**, move its card on the ScoreMap project board (GitHub Project 1 for `phillipbritain`): to **In progress** when starting, and to **In review** when opening its pull request. The commands are in ScoreMap's `docs/agents/issue-tracker.md`.
+
+## Docs
+
+- **Deploying, Terraform, the sign-in and its secrets**: `docs/deploy.md`.
