@@ -4,18 +4,21 @@ using Azure.Monitor.Query.Logs.Models;
 namespace MissionControl.Server.Status;
 
 /// <summary>
-/// The Kusto queries on a project's Application Insights, with its workspace's table names, and
-/// the reading of their rows.
+/// The Kusto queries on a project's Application Insights, and the reading of their rows. A query on
+/// the Application Insights resource sees its classic tables (traces, exceptions), not the
+/// workspace's (AppTraces, AppExceptions).
 /// </summary>
 internal static class TelemetryQueries
 {
     public static readonly TimeSpan ExceptionsRange = TimeSpan.FromDays(7);
     public const int MostLogLines = 200;
 
+    /// <summary>The server's exceptions (not the browser's), as ScoreMap's new-exceptions alert counts them.</summary>
     public const string Exceptions = """
-        AppExceptions
-        | summarize Count = count(), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated),
-            Message = take_any(OuterMessage), Crash = max(SeverityLevel) >= 4 by ProblemId, ExceptionType
+        exceptions
+        | where client_Type != "Browser"
+        | summarize Count = count(), FirstSeen = min(timestamp), LastSeen = max(timestamp),
+            Message = take_any(outerMessage), Crash = max(severityLevel) >= 4 by ProblemId = problemId, ExceptionType = type
         | order by LastSeen desc
         | take 50
         """;
@@ -23,11 +26,11 @@ internal static class TelemetryQueries
     /// <summary>The log search, with the search text quoted as a Kusto string so it can't change the query.</summary>
     public static string Logs(LogSearch search)
     {
-        var text = search.Text.Length == 0 ? "" : LogsQueryClient.CreateQuery($"\n| where Message contains {search.Text}");
+        var text = search.Text.Length == 0 ? "" : LogsQueryClient.CreateQuery($"\n| where message contains {search.Text}");
         return $"""
-            AppTraces
-            | where SeverityLevel >= {search.MinimumSeverity}{text}
-            | project TimeGenerated, SeverityLevel, Category = tostring(Properties.CategoryName), Message
+            traces
+            | where severityLevel >= {search.MinimumSeverity}{text}
+            | project TimeGenerated = timestamp, SeverityLevel = severityLevel, Category = tostring(customDimensions.CategoryName), Message = message
             | order by TimeGenerated desc
             | take {MostLogLines}
             """;
