@@ -1,0 +1,12 @@
+{
+  "projects": [
+    {
+      "name": "ScoreMap",
+      "gitHubRepository": "phillipbritain/ScoreMap",
+      "siteUrl": "https://scoremap.lemonstone-656dca9a.eastus2.azurecontainerapps.io",
+      "resourceGroup": "scoremap-rg",
+      "containerApp": "scoremap",
+      "appInsights": "scoremap-insights"
+    }
+  ]
+}
