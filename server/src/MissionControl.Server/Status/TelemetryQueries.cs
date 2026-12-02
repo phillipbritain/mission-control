@@ -36,6 +36,12 @@ internal static class TelemetryQueries
             """;
     }
 
+    /// <summary>Seven-day page view total and unique viewers with a user_Id.</summary>
+    public const string WeeklyPageViews = """
+        pageViews
+        | summarize Views = count(), UniqueViewers = dcountif(user_Id, isnotempty(user_Id))
+        """;
+
     public static ProjectException ReadException(LogsTableRow row) => new(
         row.GetString("ProblemId") ?? "",
         row.GetString("ExceptionType") ?? "",
@@ -50,4 +56,8 @@ internal static class TelemetryQueries
         row.GetInt32("SeverityLevel") ?? 0,
         row.GetString("Category") ?? "",
         row.GetString("Message") ?? "");
+
+    public static WeeklyPageViews ReadWeeklyPageViews(LogsTableRow row) => new(
+        row.GetInt64("Views") ?? 0,
+        row.GetInt64("UniqueViewers") ?? 0);
 }

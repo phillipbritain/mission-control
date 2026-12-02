@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getJson } from './api'
 import { projectNameFromPath, statusPagePath } from './projects'
-import { logsPath } from './status'
+import { formatCurrency, formatTelemetryGb, logsPath } from './status'
 
 describe('getJson', () => {
   it('throws the server’s problem detail', async () => {
@@ -36,5 +36,18 @@ describe('logsPath', () => {
     expect(logsPath('ScoreMap', { text: ' missed highlight ', minimumSeverity: 2, range: '7d' })).toBe(
       '/api/projects/ScoreMap/logs?severity=2&range=7d&search=missed+highlight',
     )
+  })
+})
+
+describe('usage and cost formatting', () => {
+  it('formats USD currency amounts', () => {
+    expect(formatCurrency(2.681, 'USD')).toBe('$2.68')
+    expect(formatCurrency(0, 'USD')).toBe('$0.00')
+  })
+
+  it('shows MB for tiny telemetry volumes and GB for larger ones', () => {
+    expect(formatTelemetryGb(0)).toBe('0 MB')
+    expect(formatTelemetryGb(0.00018)).toBe('0.18 MB')
+    expect(formatTelemetryGb(0.15)).toBe('0.15 GB')
   })
 })
