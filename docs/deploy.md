@@ -52,7 +52,17 @@ Open `terraform output url`:
 ## Secrets
 
 - **The sign-in's client secret** is made by Terraform (`azuread_application_password.signin`) and lasts two years. To rotate it: `terraform apply -replace=azuread_application_password.signin` with the plan as above.
-- **The GitHub token** (read-only, for the status page) lives in the Key Vault as `github-token`; the owner has Key Vault Secrets Officer on it. Create a fine-grained token with read-only access to each project's repository (Contents, Pull requests, Dependabot alerts and Metadata) and add it with `az keyvault secret set --vault-name <vault_name from production.tfvars> -n github-token --value <token>` (or in the portal, under Objects → Secrets). To rotate it, add a new version the same way.
+- **The GitHub token** (read-only, for the status page's packages) lives in the Key Vault as `github-token`, which the app reads as `GitHub__Token`; the owner has Key Vault Secrets Officer on it. Create a fine-grained token with read-only access to each project's repository (Pull requests, Dependabot alerts and Metadata) and add it with `az keyvault secret set --vault-name <vault_name from production.tfvars> -n github-token --value <token>` (or in the portal, under Objects → Secrets). The secret must exist before the app refers to it: a revision whose Key Vault secret is missing doesn't start. To rotate it, add a new version the same way: Container Apps picks it up within 30 minutes.
+
+## App settings
+
+Set in `infra/terraform/app.tf`:
+
+| Setting | Value | Purpose |
+| --- | --- | --- |
+| `AZURE_CLIENT_ID` | the reader identity's client ID | The identity the Azure SDKs sign in as. |
+| `Azure__SubscriptionId` | the subscription | Where the projects' resources are. |
+| `GitHub__Token` | the Container Apps secret `github-token-kv`, from Key Vault | Reads Dependabot's pull requests and alerts. |
 
 ## Cost
 

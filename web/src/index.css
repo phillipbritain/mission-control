@@ -1,6 +1,7 @@
 :root {
   font-family: system-ui, sans-serif;
   color-scheme: dark light;
+  line-height: 1.4;
 }
 
 body {
@@ -13,7 +14,75 @@ main {
   padding: 1rem;
 }
 
-.projects {
+.section {
+  margin-block: 1.5rem;
+}
+
+.rows {
   list-style: none;
   padding: 0;
+}
+
+.rows > li {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.logs {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+.wrap {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.muted {
+  opacity: 0.65;
+}
+
+.up {
+  color: #3fb950;
+  font-weight: 600;
+}
+
+.down,
+.failed,
+.severity-3,
+.severity-4,
+.severity-critical,
+.severity-high {
+  color: #f85149;
+}
+
+.severity-2,
+.severity-medium {
+  color: #d29922;
+}
+
+.badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.search input {
+  flex: 1 1 12rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+dd {
+  margin: 0;
 }
