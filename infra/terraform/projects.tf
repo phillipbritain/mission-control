@@ -19,7 +19,7 @@ data "azurerm_resource_group" "project" {
 resource "azurerm_role_assignment" "project" {
   for_each = local.project_roles
 
-  scope                = replace(data.azurerm_resource_group.project[each.value.resource_group].id, local.lowercase_resource_groups.from, local.lowercase_resource_groups.to)
+  scope                = data.azurerm_resource_group.project[each.value.resource_group].id
   role_definition_name = each.value.role
   principal_id         = azurerm_user_assigned_identity.reader.principal_id
   principal_type       = "ServicePrincipal"
