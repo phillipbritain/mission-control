@@ -47,7 +47,7 @@ Open `terraform output url`:
 
 - On a laptop and on a phone, signed in as the owner: Microsoft's sign-in (with MFA) leads to the page.
 - In a private window, as any other Microsoft account: Entra refuses it ("not assigned to a role"), and the app never sees the request.
-- Signed out, `curl -i <url>/` answers a redirect to sign in, and `<url>/health` answers `Healthy`.
+- Signed out, a browser is sent to Microsoft's sign-in, `curl -i <url>/` answers 401, and `<url>/health` answers `Healthy`.
 
 ## Secrets
 
