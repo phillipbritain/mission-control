@@ -1,0 +1,7 @@
+bin/
+obj/
+node_modules/
+dist/
+.terraform/
+*.tfstate*
+.DS_Store
