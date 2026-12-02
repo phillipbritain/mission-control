@@ -98,3 +98,15 @@ public sealed class StatusEndpointsTests(WebApplicationFactory<Program> factory)
             Failure is null ? Task.FromResult(new ProjectPackages([], [])) : Task.FromException<ProjectPackages>(Failure);
     }
 }
+
+public sealed class AzureErrorTests
+{
+    [Fact]
+    public void Describes_an_Azure_error_in_one_line()
+    {
+        var error = new Azure.RequestFailedException(404, "The application could not be found\nStatus: 404 (Not Found)\n\nHeaders:\nDate: today",
+            "ApplicationNotFoundError", null);
+
+        Assert.Equal("The application could not be found (404 ApplicationNotFoundError)", MissionControl.Server.Status.StatusEndpoints.Describe(error));
+    }
+}

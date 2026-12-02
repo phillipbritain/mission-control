@@ -10,8 +10,8 @@ public sealed class TelemetryQueriesTests
     {
         var query = TelemetryQueries.Logs(new LogSearch("", 3, TimeSpan.FromHours(1)));
 
-        Assert.Contains("where SeverityLevel >= 3", query);
-        Assert.DoesNotContain("Message contains", query);
+        Assert.Contains("where severityLevel >= 3", query);
+        Assert.DoesNotContain("message contains", query);
     }
 
     [Fact]
@@ -20,8 +20,8 @@ public sealed class TelemetryQueriesTests
         var query = TelemetryQueries.Logs(new LogSearch("x\" | take 1 //", 0, TimeSpan.FromHours(1)));
 
         // The text is one quoted Kusto string, its quote escaped, not a new pipe in the query.
-        var where = Assert.Single(query.Split('\n'), line => line.Contains("Message contains"));
-        Assert.Matches("""^\| where Message contains "x\\" \| take 1 //"$""", where.Trim());
+        var where = Assert.Single(query.Split('\n'), line => line.Contains("message contains"));
+        Assert.Matches("""^\| where message contains "x\\" \| take 1 //"$""", where.Trim());
     }
 
     [Fact]

@@ -22,8 +22,12 @@ internal static class StatusEndpoints
         builder.Services.AddSingleton(new AzureOptions(configuration["Azure:SubscriptionId"]));
         builder.Services.AddSingleton(new GitHubOptions(configuration["GitHub:Token"]));
 
-        // The reader identity on Azure (AZURE_CLIENT_ID); the Azure CLI's sign-in on a local run.
-        builder.Services.AddSingleton<TokenCredential>(_ => new DefaultAzureCredential());
+        // The reader identity on Azure (AZURE_CLIENT_ID); the Azure CLI's sign-in on a local run. Named
+        // outright: DefaultAzureCredential tries each kind in turn, which can stall a local run for minutes.
+        var readerClientId = configuration["AZURE_CLIENT_ID"];
+        builder.Services.AddSingleton<TokenCredential>(_ => string.IsNullOrEmpty(readerClientId)
+            ? new AzureCliCredential()
+            : new ManagedIdentityCredential(ManagedIdentityId.FromUserAssignedClientId(readerClientId)));
         builder.Services.AddSingleton(sp => new ArmClient(sp.GetRequiredService<TokenCredential>()));
         builder.Services.AddSingleton(sp => new LogsQueryClient(sp.GetRequiredService<TokenCredential>()));
 
@@ -62,6 +66,13 @@ internal static class StatusEndpoints
             Read(projects, name, found => packages.GetAsync(found, cancellationToken)));
     }
 
+    /// <summary>An Azure error in one line: its message carries the whole response, headers and all.</summary>
+    internal static string Describe(RequestFailedException error)
+    {
+        var firstLine = error.Message.Split('\n', 2)[0].Trim();
+        return error.ErrorCode is { Length: > 0 } code ? $"{firstLine} ({error.Status} {code})" : $"{firstLine} ({error.Status})";
+    }
+
     private static async Task<IResult> Read<T>(IOptions<List<Project>> projects, string name, Func<Project, Task<T>> read)
     {
         var found = projects.Value.FirstOrDefault(project => string.Equals(project.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -72,8 +83,11 @@ internal static class StatusEndpoints
         {
             return Results.Ok(await read(found));
         }
-        catch (Exception error) when (error is SourceNotSetUpException or RequestFailedException or HttpRequestException
-                                          or AuthenticationFailedException)
+        catch (RequestFailedException error)
+        {
+            return Results.Problem(Describe(error), statusCode: (int)HttpStatusCode.BadGateway);
+        }
+        catch (Exception error) when (error is SourceNotSetUpException or HttpRequestException or AuthenticationFailedException)
         {
             return Results.Problem(error.Message, statusCode: (int)HttpStatusCode.BadGateway);
         }
