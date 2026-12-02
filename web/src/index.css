@@ -1,0 +1,19 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: dark light;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.projects {
+  list-style: none;
+  padding: 0;
+}

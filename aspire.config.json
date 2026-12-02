@@ -1,0 +1,8 @@
+{
+  "appHost": {
+    "path": "server/src/MissionControl.AppHost/MissionControl.AppHost.csproj"
+  },
+  "features": {
+    "defaultWatchEnabled": "true"
+  }
+}

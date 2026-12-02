@@ -1,0 +1,50 @@
+# Checks every pull request before it's merged: the page's lint, types, build and tests, and the
+# server's tests. GitHub runs it on the pull request merged into main.
+name: ci
+
+# Not on `edited`: a title/description edit would start a run that cancels the one testing the
+# push. The PR's title and description are checked by pr-policy.yml instead.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+# A newer push to the same pull request replaces a check still running on the old one.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      # Type checks too (tsc -b), then the production bundle.
+      - run: npm run build
+      - run: npm test
+
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - run: dotnet test server/MissionControl.slnx -c Release
