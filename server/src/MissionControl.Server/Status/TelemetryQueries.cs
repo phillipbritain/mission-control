@@ -13,7 +13,7 @@ internal static class TelemetryQueries
     public static readonly TimeSpan ExceptionsRange = TimeSpan.FromDays(7);
     public static readonly TimeSpan RetentionRange = TimeSpan.FromDays(90);
     public const int MostLogLines = 200;
-    public const int MostLocations = 200;
+    public const int MostLocations = 1000;
 
     /// <summary>The server's exceptions (not the browser's), as ScoreMap's new-exceptions alert counts them.</summary>
     public const string Exceptions = """

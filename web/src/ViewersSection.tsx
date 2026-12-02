@@ -4,10 +4,11 @@ import { useLoad } from './useLoad'
 import { ViewerHeatMap } from './ViewerHeatMap'
 import {
   fillTimeBuckets,
+  formatViews,
   loadViewers,
   locationLabel,
   summarizeCountries,
-  viewerPeriodLabels,
+  viewerPeriodConfig,
   viewerPeriods,
   type PageViewBucket,
   type ViewerPeriod,
@@ -28,7 +29,7 @@ export function ViewersSection({ project }: { project: string }) {
           aria-pressed={period === option}
           onClick={() => setPeriod(option)}
         >
-          {viewerPeriodLabels[option]}
+          {viewerPeriodConfig[option].label}
         </button>
       ))}
     </div>
@@ -102,18 +103,12 @@ export function ViewersSection({ project }: { project: string }) {
 }
 
 function PageViewsChart({ buckets, period }: { buckets: PageViewBucket[]; period: ViewerPeriod }) {
+  const { label, formatBucket } = viewerPeriodConfig[period]
   const maxViews = Math.max(1, ...buckets.map((bucket) => bucket.views))
   const width = 600
   const height = 120
   const gap = 3
   const barWidth = Math.max(2, (width - gap * (buckets.length - 1)) / buckets.length)
-
-  const formatBucket = (iso: string) => {
-    const date = new Date(iso)
-    return period === '24h'
-      ? date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-      : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-  }
 
   const first = buckets[0]
   const middle = buckets[Math.floor(buckets.length / 2)]
@@ -125,7 +120,7 @@ function PageViewsChart({ buckets, period }: { buckets: PageViewBucket[]; period
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label={`Page views over ${viewerPeriodLabels[period]}`}
+        aria-label={`Page views over ${label}`}
       >
         {buckets.map((bucket, index) => {
           const barHeight = bucket.views === 0 ? 2 : Math.max(4, (bucket.views / maxViews) * (height - 8))
@@ -141,7 +136,7 @@ function PageViewsChart({ buckets, period }: { buckets: PageViewBucket[]; period
               rx={1.5}
               className={bucket.views === 0 ? 'bar-empty' : 'bar'}
             >
-              <title>{`${formatBucket(bucket.bucket)}: ${bucket.views.toLocaleString()} ${bucket.views === 1 ? 'view' : 'views'}`}</title>
+              <title>{`${formatBucket(bucket.bucket)}: ${formatViews(bucket.views)}`}</title>
             </rect>
           )
         })}

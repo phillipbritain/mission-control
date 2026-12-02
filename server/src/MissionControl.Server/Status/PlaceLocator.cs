@@ -6,6 +6,8 @@ using System.Text.Json.Serialization;
 
 namespace MissionControl.Server.Status;
 
+internal readonly record struct Coordinates(double Longitude, double Latitude);
+
 /// <summary>
 /// Resolves Application Insights' city and country names to coordinates using Natural Earth's
 /// populated places list, falling back to the country's capital or largest city when a smaller
@@ -42,7 +44,7 @@ internal static class PlaceLocator
         ["russian federation"] = "russia",
     };
 
-    public static (double Longitude, double Latitude)? Locate(string city, string country)
+    public static Coordinates? Locate(string city, string country)
     {
         var index = Lookup.Value;
         var normalizedCountry = NormalizeCountry(country);
@@ -70,9 +72,9 @@ internal static class PlaceLocator
 
         var places = JsonSerializer.Deserialize<List<PlaceEntry>>(stream, SerializerOptions) ?? [];
 
-        var citiesByCountry = new Dictionary<(string City, string Country), (double Longitude, double Latitude)>();
-        var citiesByName = new Dictionary<string, (double Longitude, double Latitude)>(StringComparer.Ordinal);
-        var countryFallbacks = new Dictionary<string, (double Longitude, double Latitude)>(StringComparer.Ordinal);
+        var citiesByCountry = new Dictionary<(string City, string Country), Coordinates>();
+        var citiesByName = new Dictionary<string, Coordinates>(StringComparer.Ordinal);
+        var countryFallbacks = new Dictionary<string, Coordinates>(StringComparer.Ordinal);
         var countryHasCapital = new HashSet<string>(StringComparer.Ordinal);
 
         // places.json is sorted by population descending, so the first match for a key is the largest city.
@@ -80,7 +82,7 @@ internal static class PlaceLocator
         {
             var cityKey = Normalize(place.Name);
             var countryKey = NormalizeCountry(place.Country);
-            var coords = (place.Longitude, place.Latitude);
+            var coords = new Coordinates(place.Longitude, place.Latitude);
 
             if (cityKey.Length > 0 && countryKey.Length > 0)
                 citiesByCountry.TryAdd((cityKey, countryKey), coords);
@@ -132,7 +134,7 @@ internal static class PlaceLocator
         [property: JsonPropertyName("capital")] bool Capital = false);
 
     private sealed record Index(
-        Dictionary<(string City, string Country), (double Longitude, double Latitude)> CitiesByCountry,
-        Dictionary<string, (double Longitude, double Latitude)> CitiesByName,
-        Dictionary<string, (double Longitude, double Latitude)> CountryFallbacks);
+        Dictionary<(string City, string Country), Coordinates> CitiesByCountry,
+        Dictionary<string, Coordinates> CitiesByName,
+        Dictionary<string, Coordinates> CountryFallbacks);
 }

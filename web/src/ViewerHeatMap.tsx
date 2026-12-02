@@ -1,7 +1,13 @@
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useRef, useState } from 'react'
-import { toHeatMapGeoJson, type ViewerLocation } from './viewers'
+import {
+  circleRadiusExpression,
+  formatViews,
+  heatmapWeightExpression,
+  toHeatMapGeoJson,
+  type ViewerLocation,
+} from './viewers'
 
 const mapStyleUrl = 'https://tiles.openfreemap.org/styles/positron'
 const sourceId = 'viewers'
@@ -55,7 +61,7 @@ export function ViewerHeatMap({ locations }: { locations: ViewerLocation[] }) {
         type: 'heatmap',
         source: sourceId,
         paint: {
-          'heatmap-weight': ['interpolate', ['linear'], ['get', 'views'], 0, 0, maxViews, 1],
+          'heatmap-weight': heatmapWeightExpression(maxViews),
           'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 0, 1, 8, 2.5],
           'heatmap-color': [
             'interpolate',
@@ -79,7 +85,7 @@ export function ViewerHeatMap({ locations }: { locations: ViewerLocation[] }) {
         source: sourceId,
         minzoom: 3,
         paint: {
-          'circle-radius': ['interpolate', ['linear'], ['get', 'views'], 1, 4, maxViews, 11],
+          'circle-radius': circleRadiusExpression(maxViews),
           'circle-color': 'rgba(178, 24, 43, 0.75)',
           'circle-stroke-color': '#ffffff',
           'circle-stroke-width': 1,
@@ -101,7 +107,7 @@ export function ViewerHeatMap({ locations }: { locations: ViewerLocation[] }) {
         const views = Number(feature.properties?.views ?? 0)
         new maplibregl.Popup({ closeButton: false })
           .setLngLat([lng, lat])
-          .setText(`${label}: ${views.toLocaleString()} ${views === 1 ? 'view' : 'views'}`)
+          .setText(`${label}: ${formatViews(views)}`)
           .addTo(map)
       })
     })
@@ -124,8 +130,8 @@ export function ViewerHeatMap({ locations }: { locations: ViewerLocation[] }) {
     const geo = toHeatMapGeoJson(locations)
     const maxViews = Math.max(1, ...geo.features.map((feature) => feature.properties.views))
     source.setData(geo)
-    map.setPaintProperty(heatLayerId, 'heatmap-weight', ['interpolate', ['linear'], ['get', 'views'], 0, 0, maxViews, 1])
-    map.setPaintProperty(pointLayerId, 'circle-radius', ['interpolate', ['linear'], ['get', 'views'], 1, 4, maxViews, 11])
+    map.setPaintProperty(heatLayerId, 'heatmap-weight', heatmapWeightExpression(maxViews))
+    map.setPaintProperty(pointLayerId, 'circle-radius', circleRadiusExpression(maxViews))
   }, [locations])
 
   if (mapError) {

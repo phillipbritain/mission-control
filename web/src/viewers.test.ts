@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  circleRadiusExpression,
   fillTimeBuckets,
+  heatmapWeightExpression,
   locationLabel,
   summarizeCountries,
   toHeatMapGeoJson,
@@ -43,6 +45,22 @@ describe('fillTimeBuckets', () => {
     expect(week[4]).toEqual({ bucket: '2026-12-05T00:00:00.000Z', views: 9 })
     expect(week[6].bucket).toBe('2026-12-07T00:00:00.000Z')
     expect(month).toHaveLength(30)
+  })
+
+  it('keeps an earlier partial bin from a rolling query so no recorded views are dropped', () => {
+    const now = new Date('2026-12-07T18:00:00Z')
+    const week = fillTimeBuckets(
+      [
+        { bucket: '2026-11-30T00:00:00Z', views: 4 },
+        { bucket: '2026-12-07T00:00:00Z', views: 6 },
+      ],
+      '7d',
+      now,
+    )
+
+    expect(week).toHaveLength(8)
+    expect(week[0]).toEqual({ bucket: '2026-11-30T00:00:00.000Z', views: 4 })
+    expect(week[7]).toEqual({ bucket: '2026-12-07T00:00:00.000Z', views: 6 })
   })
 })
 
@@ -90,5 +108,14 @@ describe('toHeatMapGeoJson', () => {
         properties: { views: 10, label: 'Austin, Texas, United States' },
       },
     ])
+  })
+})
+
+describe('heat map paint expressions', () => {
+  it('uses a constant circle radius when maxViews is 1 to avoid duplicate MapLibre stops', () => {
+    expect(circleRadiusExpression(0)).toBe(6)
+    expect(circleRadiusExpression(1)).toBe(6)
+    expect(circleRadiusExpression(10)).toEqual(['interpolate', ['linear'], ['get', 'views'], 1, 4, 10, 11])
+    expect(heatmapWeightExpression(0)).toEqual(['interpolate', ['linear'], ['get', 'views'], 0, 0, 1, 1])
   })
 })
