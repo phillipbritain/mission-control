@@ -4,12 +4,24 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- A local run's settings that aren't checked in: Azure:SubscriptionId and GitHub:Token (README, "Run"). -->
+    <UserSecretsId>bad2e66b-fc4a-4ced-bfc8-61b23a50e306</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- The projects (README, "Adding a project"), checked in once at the top of the repo for the
          server and the Terraform both. -->
     <Content Include="..\..\..\projects.json" Link="projects.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="Azure.Monitor.Query.Logs" Version="1.0.0" />
+    <PackageReference Include="Azure.ResourceManager.AppContainers" Version="1.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MissionControl.Server.Tests" />
   </ItemGroup>
 
 </Project>
