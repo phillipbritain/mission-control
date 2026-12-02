@@ -5,8 +5,10 @@ using Azure.Identity;
 using Azure.Monitor.Query.Logs;
 using Azure.ResourceManager;
 using Microsoft.Extensions.Options;
+using MissionControl.Server.Costs;
 using MissionControl.Server.Packages;
 using MissionControl.Server.Projects;
+using MissionControl.Server.Usage;
 
 namespace MissionControl.Server.Status;
 
@@ -41,6 +43,16 @@ internal static class StatusEndpoints
             client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
         });
+        builder.Services.AddHttpClient<IUsageSource, AzureUsageSource>(client =>
+        {
+            client.BaseAddress = new Uri("https://management.azure.com/");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        builder.Services.AddHttpClient<ICostsSource, AzureCostsSource>(client =>
+        {
+            client.BaseAddress = new Uri("https://management.azure.com/");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
     }
 
     public static void MapStatus(this WebApplication app)
@@ -64,6 +76,12 @@ internal static class StatusEndpoints
 
         project.MapGet("/packages", (string name, IOptions<List<Project>> projects, IPackagesSource packages, CancellationToken cancellationToken) =>
             Read(projects, name, found => packages.GetAsync(found, cancellationToken)));
+
+        project.MapGet("/usage", (string name, IOptions<List<Project>> projects, IUsageSource usage, CancellationToken cancellationToken) =>
+            Read(projects, name, found => usage.GetAsync(found, cancellationToken)));
+
+        project.MapGet("/costs", (string name, IOptions<List<Project>> projects, ICostsSource costs, CancellationToken cancellationToken) =>
+            Read(projects, name, found => costs.GetAsync(found, cancellationToken)));
     }
 
     /// <summary>An Azure error in one line: its message carries the whole response, headers and all.</summary>

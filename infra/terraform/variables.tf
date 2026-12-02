@@ -39,3 +39,14 @@ variable "image" {
   type        = string
   description = "Image of the latest healthy revision, or a pushed GHCR image for a new app."
 }
+
+variable "digest_email" {
+  type        = string
+  description = "Email address that receives the weekly Mission Control digest."
+}
+
+variable "digest_cron" {
+  type        = string
+  default     = "0 13 * * 1"
+  description = "Weekly UTC cron schedule for the digest Container Apps job (default: Mondays at 13:00 UTC)."
+}

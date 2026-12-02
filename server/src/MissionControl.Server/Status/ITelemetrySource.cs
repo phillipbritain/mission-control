@@ -10,4 +10,10 @@ public interface ITelemetrySource
 
     /// <summary>The most recent log lines matching the search, the newest first.</summary>
     Task<IReadOnlyList<LogLine>> SearchLogsAsync(Project project, LogSearch search, CancellationToken cancellationToken);
+
+    /// <summary>Total page views and unique viewers (with user_Id) over the last seven days.</summary>
+    Task<WeeklyPageViews> GetWeeklyPageViewsAsync(Project project, CancellationToken cancellationToken);
 }
+
+/// <summary>Seven-day page view summary from Application Insights.</summary>
+public sealed record WeeklyPageViews(long Views, long UniqueViewers);

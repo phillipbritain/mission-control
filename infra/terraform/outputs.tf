@@ -10,5 +10,10 @@ output "github_deploy" {
     AZURE_SUBSCRIPTION_ID   = var.subscription_id
     AZURE_RESOURCE_GROUP    = azurerm_resource_group.app.name
     AZURE_CONTAINERAPP_NAME = azapi_resource.app.name
+    AZURE_DIGEST_JOB_NAME   = azapi_resource.digest_job.name
   }
+}
+
+output "digest_sender_address" {
+  value = "DoNotReply@${azurerm_email_communication_service_domain.digest.mail_from_sender_domain}"
 }

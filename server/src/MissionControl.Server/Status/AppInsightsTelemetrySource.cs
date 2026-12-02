@@ -21,6 +21,14 @@ internal sealed class AppInsightsTelemetrySource(LogsQueryClient logs, AzureOpti
         return result.Value.Table.Rows.Select(TelemetryQueries.ReadLogLine).ToList();
     }
 
+    public async Task<WeeklyPageViews> GetWeeklyPageViewsAsync(Project project, CancellationToken cancellationToken)
+    {
+        var result = await logs.QueryResourceAsync(Resource(project), TelemetryQueries.WeeklyPageViews,
+            new LogsQueryTimeRange(TelemetryQueries.ExceptionsRange), cancellationToken: cancellationToken);
+        var row = result.Value.Table.Rows.FirstOrDefault();
+        return row is null ? new WeeklyPageViews(0, 0) : TelemetryQueries.ReadWeeklyPageViews(row);
+    }
+
     private ResourceIdentifier Resource(Project project) => new(
         $"/subscriptions/{azure.RequireSubscriptionId()}/resourceGroups/{project.ResourceGroup}/providers/Microsoft.Insights/components/{project.AppInsights}");
 }

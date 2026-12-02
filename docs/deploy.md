@@ -11,6 +11,7 @@ Mission Control runs as its own Azure Container App, `mission-control` in `missi
 | `signin.tf` | the Entra ID app registration with only the owner assigned, its client secret, and the Container App's sign-in admitting only the owner's object ID; `/health` alone is open |
 | `identities.tf` | the reader identity the app uses, the Key Vault for the GitHub token, and the GitHub Actions identity that deploys |
 | `projects.tf` | Reader, Monitoring Reader, Log Analytics Reader and Cost Management Reader for the reader identity on each project's resource group in `projects.json` |
+| `digest.tf` | Azure Communication Services Email (Azure-managed domain) and the scheduled Container Apps job (`mission-control-digest`) that runs the same image with `--digest` |
 
 The state is in ScoreMap's state account, under its own key (`production.azurerm.tfbackend`).
 
@@ -22,14 +23,22 @@ Install Terraform 1.13.5 and the Azure CLI. The operator needs Owner (or Contrib
 cd infra/terraform
 az login
 az account set --subscription <production-subscription>
+az provider register --namespace Microsoft.Communication --wait   # once per subscription, for the digest's ACS Email
 export TF_VAR_subscription_id="$(az account show --query id -o tsv)"
 export TF_VAR_tenant_id="$(az account show --query tenantId -o tsv)"
 export TF_VAR_owner_object_id="$(az ad signed-in-user show --query id -o tsv)"
+export TF_VAR_digest_email="<your-email>"
 export TF_VAR_image="$(az containerapp show -g mission-control-rg -n mission-control \
   --query 'properties.template.containers[0].image' -o tsv)"
 terraform init -reconfigure -lockfile=readonly -backend-config=production.azurerm.tfbackend
 terraform plan -input=false -lock-timeout=60s -var-file=production.tfvars -out=mc.tfplan
 terraform apply mc.tfplan
+```
+
+After applying, set the `AZURE_DIGEST_JOB_NAME` repository variable from `terraform output github_deploy` so `deploy` updates the digest job's image too. To test the digest manually at any time:
+
+```sh
+az containerapp job start -g mission-control-rg -n mission-control-digest
 ```
 
 `owner_object_id` is the only account that can sign in: run it signed in as the owner.
