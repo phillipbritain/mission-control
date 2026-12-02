@@ -21,6 +21,27 @@ internal sealed class AppInsightsTelemetrySource(LogsQueryClient logs, AzureOpti
         return result.Value.Table.Rows.Select(TelemetryQueries.ReadLogLine).ToList();
     }
 
+    public async Task<ProjectViewers> GetViewersAsync(Project project, ViewerPeriod period, CancellationToken cancellationToken)
+    {
+        var resource = Resource(project);
+        var periodRange = new LogsQueryTimeRange(period.Range);
+
+        var viewsTask = logs.QueryResourceAsync(resource, TelemetryQueries.PageViews(period), periodRange, cancellationToken: cancellationToken);
+        var countsTask = logs.QueryResourceAsync(resource, TelemetryQueries.UniqueAndReturningViewers(period),
+            new LogsQueryTimeRange(TelemetryQueries.RetentionRange), cancellationToken: cancellationToken);
+        var locationsTask = logs.QueryResourceAsync(resource, TelemetryQueries.ViewerLocations, periodRange, cancellationToken: cancellationToken);
+
+        await Task.WhenAll(viewsTask, countsTask, locationsTask);
+
+        var buckets = viewsTask.Result.Value.Table.Rows.Select(TelemetryQueries.ReadPageViewBucket).ToList();
+        var (unique, returning) = countsTask.Result.Value.Table.Rows.FirstOrDefault() is { } row
+            ? TelemetryQueries.ReadViewerCounts(row)
+            : (0L, 0L);
+        var locations = locationsTask.Result.Value.Table.Rows.Select(TelemetryQueries.ReadViewerLocation).ToList();
+
+        return new ProjectViewers(period.Key, buckets.Sum(b => b.Views), unique, returning, buckets, locations);
+    }
+
     public async Task<WeeklyPageViews> GetWeeklyPageViewsAsync(Project project, CancellationToken cancellationToken)
     {
         var result = await logs.QueryResourceAsync(Resource(project), TelemetryQueries.WeeklyPageViews,

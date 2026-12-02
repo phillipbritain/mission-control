@@ -122,6 +122,8 @@ public sealed class DigestTests
             Task.FromResult<IReadOnlyList<LogLine>>([]);
         public Task<WeeklyPageViews> GetWeeklyPageViewsAsync(Project project, CancellationToken cancellationToken) =>
             Task.FromException<WeeklyPageViews>(new HttpRequestException("Telemetry down"));
+        public Task<ProjectViewers> GetViewersAsync(Project project, ViewerPeriod period, CancellationToken cancellationToken) =>
+            Task.FromException<ProjectViewers>(new HttpRequestException("Telemetry down"));
     }
 
     private sealed class FakeUsage : IUsageSource

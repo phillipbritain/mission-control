@@ -12,6 +12,7 @@
     <!-- The projects (README, "Adding a project"), checked in once at the top of the repo for the
          server and the Terraform both. -->
     <Content Include="..\..\..\projects.json" Link="projects.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Status\places.json" />
   </ItemGroup>
 
   <ItemGroup>

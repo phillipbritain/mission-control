@@ -78,6 +78,38 @@ public sealed class StatusEndpointsTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
+    public async Task Passes_the_viewers_period_on_and_returns_viewer_numbers()
+    {
+        _telemetry.Viewers = new ProjectViewers("30d", 120, 40, 12,
+            [new PageViewBucket(DateTimeOffset.UnixEpoch, 120)],
+            [new ViewerLocation("Austin", "Texas", "United States", 120, -97.74, 30.27)]);
+
+        var viewers = await Client().GetFromJsonAsync<ProjectViewers>("/api/projects/ScoreMap/viewers?period=30d", TestContext.Current.CancellationToken);
+
+        Assert.Equal("30d", _telemetry.ViewersPeriod?.Key);
+        Assert.Equal(120, viewers?.TotalViews);
+        Assert.Equal(40, viewers?.UniqueViewers);
+        Assert.Equal(12, viewers?.ReturningViewers);
+    }
+
+    [Fact]
+    public async Task Defaults_viewers_period_to_seven_days()
+    {
+        await Client().GetAsync("/api/projects/ScoreMap/viewers", TestContext.Current.CancellationToken);
+
+        Assert.Equal("7d", _telemetry.ViewersPeriod?.Key);
+    }
+
+    [Fact]
+    public async Task Refuses_a_viewers_period_the_page_does_not_offer()
+    {
+        var response = await Client().GetAsync("/api/projects/ScoreMap/viewers?period=1y", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Null(_telemetry.ViewersPeriod);
+    }
+
+    [Fact]
     public async Task Serves_usage_and_costs_for_a_project()
     {
         _usage.Result = new ProjectUsage(7, new MetricSummary(0.05, 0.12, 0.25), new MetricSummary(120, 200, 512),
@@ -106,8 +138,10 @@ public sealed class StatusEndpointsTests(WebApplicationFactory<Program> factory)
     private sealed class FakeTelemetry : ITelemetrySource
     {
         public IReadOnlyList<ProjectException> Exceptions { get; set; } = [];
+        public ProjectViewers Viewers { get; set; } = new("7d", 0, 0, 0, [], []);
         public Project? AskedFor { get; private set; }
         public LogSearch? Searched { get; private set; }
+        public ViewerPeriod? ViewersPeriod { get; private set; }
 
         public Task<IReadOnlyList<ProjectException>> GetExceptionsAsync(Project project, CancellationToken cancellationToken)
         {
@@ -119,6 +153,13 @@ public sealed class StatusEndpointsTests(WebApplicationFactory<Program> factory)
         {
             Searched = search;
             return Task.FromResult<IReadOnlyList<LogLine>>([]);
+        }
+
+        public Task<ProjectViewers> GetViewersAsync(Project project, ViewerPeriod period, CancellationToken cancellationToken)
+        {
+            AskedFor = project;
+            ViewersPeriod = period;
+            return Task.FromResult(Viewers);
         }
 
         public Task<WeeklyPageViews> GetWeeklyPageViewsAsync(Project project, CancellationToken cancellationToken) =>
