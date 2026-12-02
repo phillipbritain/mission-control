@@ -28,3 +28,19 @@ internal sealed class DigestRunner(
         logger.LogInformation("Weekly digest sent: {Subject}", formatted.Subject);
     }
 }
+
+internal static class DigestServiceExtensions
+{
+    public static void AddDigest(this WebApplicationBuilder builder)
+    {
+        var configuration = builder.Configuration;
+        builder.Services.AddSingleton(new DigestOptions(
+            configuration["Digest:EmailEndpoint"],
+            configuration["Digest:SenderAddress"],
+            configuration["Digest:RecipientAddress"],
+            configuration["Digest:MissionControlUrl"]));
+        builder.Services.AddSingleton<DigestCollector>();
+        builder.Services.AddSingleton<IDigestEmailSender, AzureEmailDigestSender>();
+        builder.Services.AddSingleton<DigestRunner>();
+    }
+}

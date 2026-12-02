@@ -171,7 +171,8 @@ internal static class DigestFormatter
                 var status = site.Up ? "Up" : "Down";
                 var code = site.HttpStatus is { } s ? $" ({s})" : "";
                 var rev = site.Revision is { } r ? $", revision {Enc(r.Name)}" : "";
-                sb.AppendLine($"<li><strong>Site:</strong> {status}{code}{rev}</li>");
+                var problem = !string.IsNullOrWhiteSpace(site.Problem) ? $" — {Enc(site.Problem)}" : "";
+                sb.AppendLine($"<li><strong>Site:</strong> {status}{code}{rev}{problem}</li>");
             }
             else
             {
@@ -184,7 +185,18 @@ internal static class DigestFormatter
                 var exceptions = item.Exceptions.Value!;
                 var crashes = exceptions.Count(e => e.Crash);
                 var total = exceptions.Sum(e => e.Count);
-                sb.AppendLine($"<li><strong>Crashes &amp; exceptions (7d):</strong> {crashes} crash {(crashes == 1 ? "kind" : "kinds")}, {exceptions.Count} total exception {(exceptions.Count == 1 ? "kind" : "kinds")} ({total} {(total == 1 ? "event" : "events")})</li>");
+                sb.AppendLine($"<li><strong>Crashes &amp; exceptions (7d):</strong> {crashes} crash {(crashes == 1 ? "kind" : "kinds")}, {exceptions.Count} total exception {(exceptions.Count == 1 ? "kind" : "kinds")} ({total} {(total == 1 ? "event" : "events")})");
+                if (exceptions.Count > 0)
+                {
+                    sb.AppendLine("<ul>");
+                    foreach (var ex in exceptions.Take(5))
+                    {
+                        var tag = ex.Crash ? "<strong>[CRASH]</strong> " : "";
+                        sb.AppendLine($"<li>{tag}{Enc(ex.ExceptionType)} &times;{ex.Count}: {Enc(ex.Message)}</li>");
+                    }
+                    sb.AppendLine("</ul>");
+                }
+                sb.AppendLine("</li>");
             }
             else
             {
@@ -207,10 +219,10 @@ internal static class DigestFormatter
                 if (usage.Telemetry is { } tel)
                 {
                     var pctFree = (tel.MonthToDateGb / tel.FreeAllowanceGb) * 100.0;
-                    var peakPart = tel.PeakPercentOfCap is { } pp
-                        ? $" · peak day {FormatGb(tel.PeakDayGb)} ({pp.ToString("F1", CultureInfo.InvariantCulture)}% of {tel.DailyCapGb!.Value.ToString("F2", CultureInfo.InvariantCulture)} GB cap)"
-                        : "";
-                    sb.AppendLine($"<li><strong>Telemetry:</strong> {Enc(FormatGb(tel.MonthToDateGb))} / {tel.FreeAllowanceGb.ToString("F0", CultureInfo.InvariantCulture)} GB free ({pctFree.ToString("F1", CultureInfo.InvariantCulture)}%){Enc(peakPart)}</li>");
+                    var capPart = tel.DailyCapGb is { } cap
+                        ? $" · peak day {FormatGb(tel.PeakDayGb)} ({(tel.PeakPercentOfCap ?? 0).ToString("F1", CultureInfo.InvariantCulture)}% of {cap.ToString("F2", CultureInfo.InvariantCulture)} GB cap)"
+                        : " · daily cap: uncapped";
+                    sb.AppendLine($"<li><strong>Telemetry:</strong> {Enc(FormatGb(tel.MonthToDateGb))} / {tel.FreeAllowanceGb.ToString("F0", CultureInfo.InvariantCulture)} GB free ({pctFree.ToString("F1", CultureInfo.InvariantCulture)}%){Enc(capPart)}</li>");
                 }
             }
             else
@@ -244,7 +256,17 @@ internal static class DigestFormatter
             if (item.Packages.Succeeded)
             {
                 var pkg = item.Packages.Value!;
-                sb.AppendLine($"<li><strong>Packages:</strong> {pkg.SecurityAlerts.Count} open security {(pkg.SecurityAlerts.Count == 1 ? "alert" : "alerts")}, {pkg.PullRequests.Count} outdated package {(pkg.PullRequests.Count == 1 ? "PR" : "PRs")}</li>");
+                sb.AppendLine($"<li><strong>Packages:</strong> {pkg.SecurityAlerts.Count} open security {(pkg.SecurityAlerts.Count == 1 ? "alert" : "alerts")}, {pkg.PullRequests.Count} outdated package {(pkg.PullRequests.Count == 1 ? "PR" : "PRs")}");
+                if (pkg.SecurityAlerts.Count > 0 || pkg.PullRequests.Count > 0)
+                {
+                    sb.AppendLine("<ul>");
+                    foreach (var alert in pkg.SecurityAlerts.Take(5))
+                        sb.AppendLine($"<li>[{Enc(alert.Severity)}] <a href=\"{Enc(alert.Url.ToString())}\">{Enc(alert.Package)} ({Enc(alert.Ecosystem)})</a>: {Enc(alert.Summary)}</li>");
+                    foreach (var pr in pkg.PullRequests.Take(5))
+                        sb.AppendLine($"<li><a href=\"{Enc(pr.Url.ToString())}\">PR #{pr.Number}: {Enc(pr.Title)}</a></li>");
+                    sb.AppendLine("</ul>");
+                }
+                sb.AppendLine("</li>");
             }
             else
             {

@@ -8,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddProjects();
 builder.AddStatusSources();
+builder.AddDigest();
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();

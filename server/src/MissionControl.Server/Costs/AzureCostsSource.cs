@@ -50,8 +50,29 @@ internal sealed class AzureCostsSource(
             includeFreshPartialCost = true,
         };
 
-        using var forecastJson = await PostJsonAsync($"{scope}/forecast?api-version=2023-11-01", forecastPayload, cancellationToken);
-        return ReadForecast(forecastJson.RootElement, today);
+        try
+        {
+            using var forecastJson = await PostJsonAsync($"{scope}/forecast?api-version=2023-11-01", forecastPayload, cancellationToken);
+            return ReadForecast(forecastJson.RootElement, today);
+        }
+        catch (HttpRequestException error) when (error.StatusCode is System.Net.HttpStatusCode.BadRequest or System.Net.HttpStatusCode.NotFound)
+        {
+            var actualPayload = new
+            {
+                type = "ActualCost",
+                timeframe = "MonthToDate",
+                dataset = new
+                {
+                    granularity = "None",
+                    aggregation = new
+                    {
+                        totalCost = new { name = "Cost", function = "Sum" },
+                    },
+                },
+            };
+            using var actualJson = await PostJsonAsync($"{scope}/query?api-version=2023-11-01", actualPayload, cancellationToken);
+            return ReadForecast(actualJson.RootElement, today);
+        }
     }
 
     private async Task<JsonDocument> PostJsonAsync(string relativePath, object payload, CancellationToken cancellationToken)

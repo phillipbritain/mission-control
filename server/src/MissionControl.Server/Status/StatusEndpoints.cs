@@ -6,7 +6,6 @@ using Azure.Monitor.Query.Logs;
 using Azure.ResourceManager;
 using Microsoft.Extensions.Options;
 using MissionControl.Server.Costs;
-using MissionControl.Server.Digest;
 using MissionControl.Server.Packages;
 using MissionControl.Server.Projects;
 using MissionControl.Server.Usage;
@@ -54,15 +53,6 @@ internal static class StatusEndpoints
             client.BaseAddress = new Uri("https://management.azure.com/");
             client.Timeout = TimeSpan.FromSeconds(30);
         });
-
-        builder.Services.AddSingleton(new DigestOptions(
-            configuration["Digest:EmailEndpoint"],
-            configuration["Digest:SenderAddress"],
-            configuration["Digest:RecipientAddress"],
-            configuration["Digest:MissionControlUrl"]));
-        builder.Services.AddSingleton<DigestCollector>();
-        builder.Services.AddSingleton<IDigestEmailSender, AzureEmailDigestSender>();
-        builder.Services.AddSingleton<DigestRunner>();
     }
 
     public static void MapStatus(this WebApplication app)
