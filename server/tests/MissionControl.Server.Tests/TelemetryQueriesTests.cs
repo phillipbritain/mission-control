@@ -50,6 +50,74 @@ public sealed class TelemetryQueriesTests
         Assert.Equal(new LogLine(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), 2, "", "Missed a highlight's category"), line);
     }
 
+    [Theory]
+    [InlineData("24h", "1h")]
+    [InlineData("7d", "1d")]
+    [InlineData("30d", "1d")]
+    public void Bins_page_views_by_hour_for_a_day_and_by_day_for_longer_periods(string key, string expectedBucket)
+    {
+        var period = ViewerPeriod.Parse(key, out var problem);
+
+        Assert.Null(problem);
+        Assert.NotNull(period);
+        var query = TelemetryQueries.PageViews(period);
+        Assert.Contains($"bin(timestamp, {expectedBucket})", query);
+        Assert.Contains("sum(itemCount)", query);
+    }
+
+    [Fact]
+    public void Counts_unique_and_returning_viewers_only_when_user_id_is_present()
+    {
+        var period = ViewerPeriod.Parse("7d", out _)!;
+
+        var query = TelemetryQueries.UniqueAndReturningViewers(period);
+
+        Assert.Contains("isnotempty(user_Id)", query);
+        Assert.Contains("ago(7d)", query);
+    }
+
+    [Fact]
+    public void Reads_a_page_view_bucket_row()
+    {
+        var row = Row(["Bucket", "Views"],
+            [LogsColumnType.Datetime, LogsColumnType.Long],
+            ["2026-12-01T00:00:00Z", 42L]);
+
+        var bucket = TelemetryQueries.ReadPageViewBucket(row);
+
+        Assert.Equal(new PageViewBucket(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero), 42), bucket);
+    }
+
+    [Fact]
+    public void Reads_unique_and_returning_viewer_counts()
+    {
+        var row = Row(["Unique", "Returning"],
+            [LogsColumnType.Long, LogsColumnType.Long],
+            [18L, 7L]);
+
+        var (unique, returning) = TelemetryQueries.ReadViewerCounts(row);
+
+        Assert.Equal(18, unique);
+        Assert.Equal(7, returning);
+    }
+
+    [Fact]
+    public void Reads_a_viewer_location_row_with_empty_city()
+    {
+        var row = Row(["City", "State", "Country", "Views"],
+            [LogsColumnType.String, LogsColumnType.String, LogsColumnType.String, LogsColumnType.Long],
+            [null, "", "Japan", 9L]);
+
+        var location = TelemetryQueries.ReadViewerLocation(row);
+
+        Assert.Equal("", location.City);
+        Assert.Equal("", location.State);
+        Assert.Equal("Japan", location.Country);
+        Assert.Equal(9, location.Views);
+        Assert.NotNull(location.Longitude);
+        Assert.NotNull(location.Latitude);
+    }
+
     private static LogsTableRow Row(string[] names, LogsColumnType[] types, object?[] values) =>
         LogsQueryModelFactory.LogsTableRow(names.Zip(types, LogsQueryModelFactory.LogsTableColumn), values);
 }

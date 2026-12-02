@@ -11,7 +11,9 @@ namespace MissionControl.Server.Status;
 internal static class TelemetryQueries
 {
     public static readonly TimeSpan ExceptionsRange = TimeSpan.FromDays(7);
+    public static readonly TimeSpan RetentionRange = TimeSpan.FromDays(90);
     public const int MostLogLines = 200;
+    public const int MostLocations = 200;
 
     /// <summary>The server's exceptions (not the browser's), as ScoreMap's new-exceptions alert counts them.</summary>
     public const string Exceptions = """
@@ -36,6 +38,39 @@ internal static class TelemetryQueries
             """;
     }
 
+    /// <summary>Page views over time for the chosen period, summing itemCount as App Insights does.</summary>
+    public static string PageViews(ViewerPeriod period) => $"""
+        pageViews
+        | summarize Views = sum(itemCount) by Bucket = bin(timestamp, {period.Bucket})
+        | order by Bucket asc
+        """;
+
+    /// <summary>
+    /// Unique and returning viewers in the chosen period, counting only viewers with a user_Id
+    /// (those who accepted cookies). Returning viewers either had multiple sessions in the period
+    /// or visited before it.
+    /// </summary>
+    public static string UniqueAndReturningViewers(ViewerPeriod period) => $"""
+        let since = ago({period.Key});
+        let periodUsers = pageViews
+        | where timestamp >= since and isnotempty(user_Id)
+        | summarize Sessions = dcount(session_Id) by user_Id;
+        let priorUsers = pageViews
+        | where timestamp < since and isnotempty(user_Id)
+        | distinct user_Id;
+        periodUsers
+        | join kind=leftouter priorUsers on user_Id
+        | summarize Unique = count(), Returning = countif(Sessions > 1 or isnotempty(user_Id1))
+        """;
+
+    /// <summary>Page views grouped by city, state and country for the heat map and location lists.</summary>
+    public static readonly string ViewerLocations = $"""
+        pageViews
+        | summarize Views = sum(itemCount) by City = client_City, State = client_StateOrProvince, Country = client_CountryOrRegion
+        | order by Views desc
+        | take {MostLocations}
+        """;
+
     public static ProjectException ReadException(LogsTableRow row) => new(
         row.GetString("ProblemId") ?? "",
         row.GetString("ExceptionType") ?? "",
@@ -50,4 +85,21 @@ internal static class TelemetryQueries
         row.GetInt32("SeverityLevel") ?? 0,
         row.GetString("Category") ?? "",
         row.GetString("Message") ?? "");
+
+    public static PageViewBucket ReadPageViewBucket(LogsTableRow row) => new(
+        row.GetDateTimeOffset("Bucket") ?? default,
+        row.GetInt64("Views") ?? 0);
+
+    public static (long Unique, long Returning) ReadViewerCounts(LogsTableRow row) => (
+        row.GetInt64("Unique") ?? 0,
+        row.GetInt64("Returning") ?? 0);
+
+    public static ViewerLocation ReadViewerLocation(LogsTableRow row)
+    {
+        var city = row.GetString("City") ?? "";
+        var state = row.GetString("State") ?? "";
+        var country = row.GetString("Country") ?? "";
+        var coords = PlaceLocator.Locate(city, country);
+        return new ViewerLocation(city, state, country, row.GetInt64("Views") ?? 0, coords?.Longitude, coords?.Latitude);
+    }
 }

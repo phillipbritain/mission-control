@@ -7,8 +7,9 @@ import {
 } from './status'
 import { formatTime } from './time'
 import { useLoad } from './useLoad'
+import { ViewersSection } from './ViewersSection'
 
-/** A project's status page: its site, its crashes and exceptions, its logs and its packages. */
+/** A project's status page: its site, viewers, crashes and exceptions, logs and packages. */
 export function StatusPage({ project }: { project: Project }) {
   return (
     <>
@@ -21,6 +22,7 @@ export function StatusPage({ project }: { project: Project }) {
         <a href={`https://github.com/${project.gitHubRepository}`}>GitHub</a>
       </p>
       <Site project={project.name} />
+      <ViewersSection project={project.name} />
       <Exceptions project={project.name} />
       <Logs project={project.name} />
       <Packages project={project.name} />

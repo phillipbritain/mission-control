@@ -64,6 +64,15 @@ internal static class StatusEndpoints
 
         project.MapGet("/packages", (string name, IOptions<List<Project>> projects, IPackagesSource packages, CancellationToken cancellationToken) =>
             Read(projects, name, found => packages.GetAsync(found, cancellationToken)));
+
+        project.MapGet("/viewers", (string name, string? period,
+            IOptions<List<Project>> projects, ITelemetrySource telemetry, CancellationToken cancellationToken) =>
+        {
+            var parsed = ViewerPeriod.Parse(period, out var problem);
+            return parsed is null
+                ? Task.FromResult(Results.Problem(problem, statusCode: StatusCodes.Status400BadRequest))
+                : Read(projects, name, found => telemetry.GetViewersAsync(found, parsed, cancellationToken));
+        });
     }
 
     /// <summary>An Azure error in one line: its message carries the whole response, headers and all.</summary>

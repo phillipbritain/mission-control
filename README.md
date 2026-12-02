@@ -6,7 +6,7 @@ A private dashboard, the single place to see every personal project: whether eac
 
 - `projects.json` — the projects, one entry each (see "Adding a project")
 - `server/` — the ASP.NET Core server (.NET 11), solution `server/MissionControl.slnx`
-  - `src/MissionControl.Server/` — the server: the project list (`Projects/`), a project's site, exceptions and logs (`Status/`), its packages (`Packages/`), serving the page (`Hosting/`)
+  - `src/MissionControl.Server/` — the server: the project list (`Projects/`), a project's site, viewers, exceptions and logs (`Status/`), its packages (`Packages/`), serving the page (`Hosting/`)
   - `src/MissionControl.AppHost/` — the Aspire app host for local runs
   - `tests/MissionControl.Server.Tests/` — the server's tests
 - `web/` — the page (TypeScript, React, Vite): the project list, and each project's status page (`StatusPage.tsx`)
