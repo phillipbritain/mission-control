@@ -96,3 +96,13 @@ jobs:
           echo "::error::Revision $revision wasn't running and healthy after 10 minutes; the old revision is still serving"
           az containerapp logs show -g "$RG" -n "$APP" --revision "$revision" --type system --tail 50 || true
           exit 1
+
+      - name: Update the weekly digest job image
+        if: github.ref == 'refs/heads/main' && vars.AZURE_DIGEST_JOB_NAME != ''
+        env:
+          RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+          JOB: ${{ vars.AZURE_DIGEST_JOB_NAME }}
+        run: |
+          az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors
+          az containerapp job update -g "$RG" -n "$JOB" --image "$IMAGE" --only-show-errors -o none
+          echo "Updated digest job $JOB to $IMAGE"

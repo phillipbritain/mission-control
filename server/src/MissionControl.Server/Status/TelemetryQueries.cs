@@ -71,6 +71,12 @@ internal static class TelemetryQueries
         | take {MostLocations}
         """;
 
+    /// <summary>Seven-day page view total and unique viewers with a user_Id.</summary>
+    public const string WeeklyPageViews = """
+        pageViews
+        | summarize Views = count(), UniqueViewers = dcountif(user_Id, isnotempty(user_Id))
+        """;
+
     public static ProjectException ReadException(LogsTableRow row) => new(
         row.GetString("ProblemId") ?? "",
         row.GetString("ExceptionType") ?? "",
@@ -102,4 +108,8 @@ internal static class TelemetryQueries
         var coords = PlaceLocator.Locate(city, country);
         return new ViewerLocation(city, state, country, row.GetInt64("Views") ?? 0, coords?.Longitude, coords?.Latitude);
     }
+
+    public static WeeklyPageViews ReadWeeklyPageViews(LogsTableRow row) => new(
+        row.GetInt64("Views") ?? 0,
+        row.GetInt64("UniqueViewers") ?? 0);
 }

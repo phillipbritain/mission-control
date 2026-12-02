@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using MissionControl.Server.Costs;
 using MissionControl.Server.Packages;
 using MissionControl.Server.Projects;
 using MissionControl.Server.Status;
+using MissionControl.Server.Usage;
 
 namespace MissionControl.Server.Tests;
 
@@ -14,11 +16,15 @@ public sealed class StatusEndpointsTests(WebApplicationFactory<Program> factory)
 {
     private readonly FakeTelemetry _telemetry = new();
     private readonly FakePackages _packages = new();
+    private readonly FakeUsage _usage = new();
+    private readonly FakeCosts _costs = new();
 
     private HttpClient Client() => factory.WithWebHostBuilder(host => host.ConfigureTestServices(services =>
     {
         services.AddSingleton<ITelemetrySource>(_telemetry);
         services.AddSingleton<IPackagesSource>(_packages);
+        services.AddSingleton<IUsageSource>(_usage);
+        services.AddSingleton<ICostsSource>(_costs);
     })).CreateClient();
 
     [Fact]
@@ -103,6 +109,32 @@ public sealed class StatusEndpointsTests(WebApplicationFactory<Program> factory)
         Assert.Null(_telemetry.ViewersPeriod);
     }
 
+    [Fact]
+    public async Task Serves_usage_and_costs_for_a_project()
+    {
+        _usage.Result = new ProjectUsage(7, new MetricSummary(0.05, 0.12, 0.25), new MetricSummary(120, 200, 512),
+            new ReplicaSummary(1, 1, 1, 1), new TelemetryUsage(0.08, 5.0, 0.15, [], 0.02, 13.3), []);
+        _costs.Result = new ProjectCosts(0.42m, 2.68m, "USD", "Azure forecast", new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
+
+        var usage = await Client().GetFromJsonAsync<ProjectUsage>("/api/projects/ScoreMap/usage", TestContext.Current.CancellationToken);
+        var costs = await Client().GetFromJsonAsync<ProjectCosts>("/api/projects/ScoreMap/costs", TestContext.Current.CancellationToken);
+
+        Assert.Equal(0.25, usage?.Cpu?.Limit);
+        Assert.Equal(2.68m, costs?.EstimatedMonth);
+    }
+
+    private sealed class FakeUsage : IUsageSource
+    {
+        public ProjectUsage Result { get; set; } = new(7, null, null, null, null, []);
+        public Task<ProjectUsage> GetAsync(Project project, CancellationToken cancellationToken) => Task.FromResult(Result);
+    }
+
+    private sealed class FakeCosts : ICostsSource
+    {
+        public ProjectCosts Result { get; set; } = new(0m, 0m, "USD", "Linear projection", new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
+        public Task<ProjectCosts> GetAsync(Project project, CancellationToken cancellationToken) => Task.FromResult(Result);
+    }
+
     private sealed class FakeTelemetry : ITelemetrySource
     {
         public IReadOnlyList<ProjectException> Exceptions { get; set; } = [];
@@ -129,6 +161,9 @@ public sealed class StatusEndpointsTests(WebApplicationFactory<Program> factory)
             ViewersPeriod = period;
             return Task.FromResult(Viewers);
         }
+
+        public Task<WeeklyPageViews> GetWeeklyPageViewsAsync(Project project, CancellationToken cancellationToken) =>
+            Task.FromResult(new WeeklyPageViews(0, 0));
     }
 
     private sealed class FakePackages : IPackagesSource

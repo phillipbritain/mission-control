@@ -2,8 +2,8 @@ import { useState } from 'react'
 import type { Project } from './projects'
 import { Section } from './Section'
 import {
-  loadExceptions, loadPackages, loadSite, logRanges, searchLogs, severities,
-  type LogRange, type LogSearch,
+  formatCurrency, formatTelemetryGb, loadCosts, loadExceptions, loadPackages, loadSite, loadUsage,
+  logRanges, searchLogs, severities, type LogRange, type LogSearch,
 } from './status'
 import { formatTime } from './time'
 import { useLoad } from './useLoad'
@@ -23,6 +23,8 @@ export function StatusPage({ project }: { project: Project }) {
       </p>
       <Site project={project.name} />
       <ViewersSection project={project.name} />
+      <Usage project={project.name} />
+      <Costs project={project.name} />
       <Exceptions project={project.name} />
       <Logs project={project.name} />
       <Packages project={project.name} />
@@ -58,6 +60,115 @@ function Site({ project }: { project: string }) {
             </dl>
           )}
         </>
+      )}
+    </Section>
+  )
+}
+
+function Usage({ project }: { project: string }) {
+  const loaded = useLoad(`usage ${project}`, () => loadUsage(project))
+  return (
+    <Section title="Resource usage, last 7 days" loaded={loaded}>
+      {(usage) => (
+        <>
+          {usage.problems.map((problem) => (
+            <p key={problem} role="alert" className="failed">{problem}</p>
+          ))}
+          <dl>
+            {usage.cpu && (
+              <>
+                <dt>CPU</dt>
+                <dd>
+                  {usage.cpu.average.toFixed(3)} cores avg · {usage.cpu.max.toFixed(3)} peak
+                  {usage.cpu.limit !== null && ` (limit ${usage.cpu.limit} cores)`}
+                </dd>
+              </>
+            )}
+            {usage.memory && (
+              <>
+                <dt>Memory</dt>
+                <dd>
+                  {Math.round(usage.memory.average)} MiB avg · {Math.round(usage.memory.max)} MiB peak
+                  {usage.memory.limit !== null && ` (limit ${Math.round(usage.memory.limit)} MiB)`}
+                </dd>
+              </>
+            )}
+            {usage.replicas && (
+              <>
+                <dt>Replicas</dt>
+                <dd>
+                  {usage.replicas.average.toFixed(1)} avg · {Math.round(usage.replicas.max)} peak
+                  {usage.replicas.minConfigured !== null && usage.replicas.maxConfigured !== null &&
+                    ` (configured ${usage.replicas.minConfigured}–${usage.replicas.maxConfigured})`}
+                </dd>
+              </>
+            )}
+            {usage.telemetry && (
+              <>
+                <dt>Telemetry (MTD)</dt>
+                <dd>
+                  {formatTelemetryGb(usage.telemetry.monthToDateGb)} of {usage.telemetry.freeAllowanceGb.toFixed(0)} GB free
+                  {' '}({((usage.telemetry.monthToDateGb / usage.telemetry.freeAllowanceGb) * 100).toFixed(1)}%)
+                </dd>
+                <dt>Daily cap</dt>
+                <dd>
+                  {usage.telemetry.dailyCapGb !== null ? (
+                    <>
+                      {usage.telemetry.dailyCapGb.toFixed(2)} GB/day · peak day{' '}
+                      {formatTelemetryGb(usage.telemetry.peakDayGb)} ({(usage.telemetry.peakPercentOfCap ?? 0).toFixed(1)}% of cap)
+                    </>
+                  ) : (
+                    'Uncapped'
+                  )}
+                </dd>
+              </>
+            )}
+          </dl>
+          {usage.telemetry && usage.telemetry.days.length > 0 && (
+            <table className="metrics-table">
+              <thead>
+                <tr>
+                  <th>Day (UTC)</th>
+                  <th>Telemetry</th>
+                  {usage.telemetry.dailyCapGb !== null && <th>Of daily cap</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {usage.telemetry.days.map((day) => (
+                  <tr key={day.date}>
+                    <td>{day.date}</td>
+                    <td>{formatTelemetryGb(day.gb)}</td>
+                    {usage.telemetry!.dailyCapGb !== null && (
+                      <td>{day.percentOfCap !== null ? `${day.percentOfCap.toFixed(1)}%` : '—'}</td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
+    </Section>
+  )
+}
+
+function Costs({ project }: { project: string }) {
+  const loaded = useLoad(`costs ${project}`, () => loadCosts(project))
+  return (
+    <Section title="Costs" loaded={loaded}>
+      {(costs) => (
+        <dl>
+          <dt>Month to date</dt>
+          <dd>
+            {formatCurrency(costs.monthToDate, costs.currency)}{' '}
+            <span className="muted">({costs.periodStart} to {costs.periodEnd})</span>
+          </dd>
+          <dt>Estimated month</dt>
+          <dd>
+            {formatCurrency(costs.estimatedMonth, costs.currency)}{' '}
+            <span className="muted">({costs.estimateSource})</span>
+          </dd>
+        </dl>
       )}
     </Section>
   )
